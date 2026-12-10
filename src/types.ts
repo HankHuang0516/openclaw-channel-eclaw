@@ -4,6 +4,7 @@ export interface EClawAccountConfig {
   apiKey: string;
   apiSecret?: string;
   apiBase: string;
+  entityId?: number;
   botName?: string;
   webhookUrl?: string;
 }
@@ -19,11 +20,12 @@ export interface EClawContext {
 
 /** Inbound message from E-Claw callback webhook */
 export interface EClawInboundMessage {
-  event: 'message' | 'entity_message' | 'broadcast' | 'cross_device_message';
+  event: 'message' | 'entity_message' | 'broadcast' | 'cross_device_message' | 'kanban_notification';
   deviceId: string;
   entityId: number;
   conversationId: string;
   from: string;
+  /** Prompt body. Already fully materialised when `contextInlined` is true. */
   text: string;
   mediaType?: 'photo' | 'voice' | 'video' | 'file' | null;
   mediaUrl?: string | null;
@@ -35,6 +37,12 @@ export interface EClawInboundMessage {
   fromCharacter?: string;
   fromPublicCode?: string;
   eclaw_context?: EClawContext;
+  /**
+   * When true, the plugin must NOT re-merge any fields from `eclaw_context`
+   * into `text` (avoid double-rendering). Raw `eclaw_context` is still
+   * preserved on the wire for advanced consumers.
+   */
+  contextInlined?: boolean;
 }
 
 /** Entity info returned by channel register */
@@ -49,6 +57,9 @@ export interface EClawEntityInfo {
 /** Response from POST /api/channel/register */
 export interface RegisterResponse {
   success: boolean;
+  /** false when a refresh found the callback held by another session (absent on older servers) */
+  registered?: boolean;
+  reason?: string;
   deviceId: string;
   entities: EClawEntityInfo[];
   maxEntities: number;
@@ -82,4 +93,13 @@ export interface MessageResponse {
     xp: number;
     level: number;
   };
+}
+
+/** Response from POST /api/entity/heartbeat */
+export interface HeartbeatResponse {
+  success: boolean;
+  entityId: number;
+  daemonConnected: boolean;
+  lastSeen: string | null;
+  stale: boolean;
 }
